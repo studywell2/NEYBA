@@ -211,50 +211,52 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function handleSearchResult(result) {
-        // SELECT A NEIGHBOURHOOD
-        if (result.type === 'neighbourhood') {
-            const form = document.createElement('form');
+    
+function handleSearchResult(result) {
 
-            form.method = 'POST';
-            form.action = searchInput.dataset.locationUrl;
+    // SELECT A NEIGHBOURHOOD
+    if (result.type === 'neighbourhood') {
+        const form = document.createElement('form');
 
-            const csrfToken = document.querySelector(
-                'meta[name="csrf-token"]'
-            )?.content;
+        form.method = 'POST';
+        form.action = searchInput.dataset.locationUrl;
 
-            if (!csrfToken) {
-                showSearchMessage(
-                    'Unable to update your location. Please refresh and try again.',
-                    'danger'
-                );
-                return;
-            }
+        const csrfToken = document.querySelector(
+            'meta[name="csrf-token"]'
+        )?.content;
 
-            const tokenInput = document.createElement('input');
-            tokenInput.type = 'hidden';
-            tokenInput.name = '_token';
-            tokenInput.value = csrfToken;
-
-            const locationInput = document.createElement('input');
-            locationInput.type = 'hidden';
-            locationInput.name = 'neighbourhood_id';
-            locationInput.value = result.id;
-
-            form.appendChild(tokenInput);
-            form.appendChild(locationInput);
-
-            document.body.appendChild(form);
-            form.submit();
-
+        if (!csrfToken) {
+            showSearchMessage(
+                'Unable to update your location. Please refresh and try again.',
+                'danger'
+            );
             return;
         }
 
-        // Other result types will be connected to their
-        // destination pages as those features are implemented.
-        searchInput.value = result.title;
-        searchInput.focus();
+        const tokenInput = document.createElement('input');
+        tokenInput.type = 'hidden';
+        tokenInput.name = '_token';
+        tokenInput.value = csrfToken;
+
+        const locationInput = document.createElement('input');
+        locationInput.type = 'hidden';
+        locationInput.name = 'neighbourhood_id';
+        locationInput.value = result.id;
+
+        form.appendChild(tokenInput);
+        form.appendChild(locationInput);
+
+        document.body.appendChild(form);
+        form.submit();
+
+        return;
     }
+
+    // OPEN LGA, CATEGORY OR REPORT
+    if (result.url) {
+        window.location.href = result.url;
+    }
+}
 
     async function performSearch(term) {
         if (activeSearchController) {

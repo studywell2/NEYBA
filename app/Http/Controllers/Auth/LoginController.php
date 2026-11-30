@@ -24,10 +24,12 @@ class LoginController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Normalize email address.
         $request->merge([
             'email' => strtolower(trim((string) $request->input('email'))),
         ]);
 
+        // Validate login credentials.
         $credentials = $request->validate([
             'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'string'],
@@ -35,6 +37,7 @@ class LoginController extends Controller
 
         $remember = $request->boolean('remember');
 
+        // Authenticate user.
         if (!Auth::attempt($credentials, $remember)) {
             throw ValidationException::withMessages([
                 'email' => 'The email address or password you entered is incorrect.',
@@ -58,8 +61,10 @@ class LoginController extends Controller
         // Protect against session fixation.
         $request->session()->regenerate();
 
+        // Redirect authenticated users to their dashboard.
+        // Laravel still honors an intended destination when one exists.
         return redirect()
-            ->intended(route('home'))
+            ->intended(route('dashboard'))
             ->with('status', 'Welcome back to NEYBA!');
     }
 

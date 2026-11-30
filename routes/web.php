@@ -7,6 +7,9 @@ use App\Http\Controllers\ReportConfirmationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\BrowseController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -96,6 +99,27 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
 
+    // USER DASHBOARD
+    Route::get('/dashboard', [
+        DashboardController::class,
+        'index'
+    ])->name('dashboard');
+
+
+    // USER PROFILE
+    Route::get('/profile', [
+        ProfileController::class,
+        'show'
+    ])->name('profile.show');
+
+
+    // UPDATE USER PROFILE
+    Route::patch('/profile', [
+        ProfileController::class,
+        'update'
+    ])->name('profile.update');
+
+
     // LOGOUT
     Route::post('/logout', [
         LoginController::class,
@@ -141,7 +165,32 @@ Route::get('/lgas/{lga}/neighbourhoods', [
 ])->name('lgas.neighbourhoods');
 
 
-// SAVE SELECTED LOCATION (GUESTS AND USERS)
+// ==========================================
+// PUBLIC BROWSING PAGES
+// ==========================================
+
+Route::get('/lgas/{lga:slug}', [
+    BrowseController::class,
+    'lga'
+])->name('lgas.show');
+
+Route::get('/categories/{category:slug}', [
+    BrowseController::class,
+    'category'
+])->name('categories.show');
+
+Route::get('/reports/{report}', [
+    BrowseController::class,
+    'report'
+])
+    ->whereNumber('report')
+    ->name('reports.show');
+
+
+// ==========================================
+// SAVE SELECTED LOCATION
+// ==========================================
+
 Route::post('/location', [
     LocationController::class,
     'store'

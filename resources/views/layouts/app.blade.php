@@ -30,7 +30,8 @@
                     <div class="header-actions">
 
                         {{-- SEARCH --}}
-                        <button class="header-icon-btn" type="button"
+                        <button class="header-icon-btn"
+                            type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#searchModal"
                             aria-label="Search">
@@ -38,7 +39,8 @@
                         </button>
 
                         {{-- ASK NEYBA --}}
-                        <button class="header-icon-btn" type="button"
+                        <button class="header-icon-btn"
+                            type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#askNeybaModal"
                             aria-label="Ask NEYBA">
@@ -61,6 +63,7 @@
 
                                 <div class="notification-heading">
                                     <strong>Notifications</strong>
+
                                     <button type="button" id="markAllRead">
                                         Mark all as read
                                     </button>
@@ -72,6 +75,7 @@
                                         <span class="notification-symbol electricity">
                                             <i class="bi bi-lightning-charge-fill"></i>
                                         </span>
+
                                         <div>
                                             <strong>Electricity update</strong>
                                             <p>Power has been reported restored in Ikeja.</p>
@@ -83,6 +87,7 @@
                                         <span class="notification-symbol community">
                                             <i class="bi bi-people-fill"></i>
                                         </span>
+
                                         <div>
                                             <strong>Community confirmation</strong>
                                             <p>Your recent report received a confirmation.</p>
@@ -94,6 +99,7 @@
                                         <span class="notification-symbol update">
                                             <i class="bi bi-broadcast"></i>
                                         </span>
+
                                         <div>
                                             <strong>Local update</strong>
                                             <p>A new network report is available.</p>
@@ -112,6 +118,7 @@
 
                         {{-- AUTHENTICATED USER PROFILE --}}
                         @auth
+
                             <div class="dropdown">
 
                                 <button class="profile-trigger"
@@ -128,26 +135,40 @@
 
                                 <div class="dropdown-menu dropdown-menu-end profile-menu">
 
+                                    {{-- PROFILE HEADER --}}
                                     <div class="profile-menu-header">
                                         <strong>{{ auth()->user()->name }}</strong>
                                         <small>{{ auth()->user()->email }}</small>
                                     </div>
 
-                                    <a class="dropdown-item" href="#">
-                                        <i class="bi bi-person"></i>
-                                        My Profile
+                                    {{-- DASHBOARD --}}
+                                    <a class="dropdown-item"
+                                        href="{{ route('dashboard') }}">
+                                        <i class="bi bi-speedometer2"></i>
+                                        Dashboard
                                     </a>
 
+                                    <div class="dropdown-divider"></div>
+
+                                    {{-- USER PROFILE --}}
+                                    <a class="dropdown-item" href="{{ route('profile.show') }}">
+                                     <i class="bi bi-person"></i>
+                                      My Profile
+                                       </a>
+
+                                    {{-- MY REPORTS --}}
                                     <a class="dropdown-item" href="#">
                                         <i class="bi bi-file-earmark-text"></i>
                                         My Reports
                                     </a>
 
+                                    {{-- SAVED LOCATIONS --}}
                                     <a class="dropdown-item" href="#">
                                         <i class="bi bi-bookmark"></i>
                                         Saved Locations
                                     </a>
 
+                                    {{-- ACCOUNT SETTINGS --}}
                                     <a class="dropdown-item" href="#">
                                         <i class="bi bi-gear"></i>
                                         Account Settings
@@ -159,7 +180,8 @@
                                     <form method="POST" action="{{ route('logout') }}">
                                         @csrf
 
-                                        <button class="dropdown-item text-danger" type="submit">
+                                        <button class="dropdown-item text-danger"
+                                            type="submit">
                                             <i class="bi bi-box-arrow-right"></i>
                                             Logout
                                         </button>
@@ -167,16 +189,19 @@
 
                                 </div>
                             </div>
+
                         @else
 
                             {{-- GUEST AUTHENTICATION LINKS --}}
                             <div class="d-flex align-items-center gap-2">
 
-                                <a href="{{ route('login') }}" class="btn btn-sm btn-outline-light">
+                                <a href="{{ route('login') }}"
+                                    class="btn btn-sm btn-outline-light">
                                     Sign In
                                 </a>
 
-                                <a href="{{ route('register') }}" class="btn btn-sm btn-light">
+                                <a href="{{ route('register') }}"
+                                    class="btn btn-sm btn-light">
                                     Join NEYBA
                                 </a>
 
@@ -189,6 +214,7 @@
 
                 {{-- DATABASE-DRIVEN LOCATION SELECTOR --}}
                 <div class="header-location">
+
                     <div class="dropdown location-dropdown">
 
                         <button class="location-selector dropdown-toggle"
@@ -199,12 +225,14 @@
                             <i class="bi bi-geo-alt"></i>
 
                             <span id="selectedLocation">
+
                                 @if($selectedNeighbourhood)
                                     {{ $selectedNeighbourhood->name }},
                                     {{ $selectedNeighbourhood->lga->name }}
                                 @else
                                     Choose your area
                                 @endif
+
                             </span>
 
                             <i class="bi bi-chevron-down ms-auto"></i>
@@ -224,6 +252,7 @@
                                 @foreach($neighbourhoods as $neighbourhood)
 
                                     <li>
+
                                         <form method="POST"
                                             action="{{ route('location.store') }}">
 
@@ -246,6 +275,7 @@
                                             </button>
 
                                         </form>
+
                                     </li>
 
                                 @endforeach
@@ -265,123 +295,195 @@
                             @endforelse
 
                         </ul>
+
                     </div>
+
                 </div>
 
             </div>
         </header>
+
 
         {{-- INDIVIDUAL PAGE CONTENT --}}
         <main class="neyba-page-content">
             @yield('content')
         </main>
 
+
         {{-- SHARED MOBILE BOTTOM NAVIGATION --}}
         <nav class="neyba-bottom-nav" aria-label="Main navigation">
 
+            {{-- HOME --}}
             <a href="{{ route('home') }}"
                 class="bottom-nav-item {{ request()->routeIs('home') ? 'active' : '' }}">
+
                 <i class="bi bi-house"></i>
                 <span>Home</span>
+
             </a>
 
-            <a href="#" class="bottom-nav-item">
+            {{-- EXPLORE --}}
+            <a href="#"
+                class="bottom-nav-item">
+
                 <i class="bi bi-map"></i>
                 <span>Explore</span>
+
             </a>
 
-            <a href="{{ route('reports.create') }}"
-                class="bottom-nav-item {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-                <i class="bi bi-plus-circle"></i>
-                <span>Report</span>
-            </a>
+            {{-- REPORT --}}
+            @auth
 
-            <a href="#" class="bottom-nav-item">
+                <a href="{{ route('reports.create') }}"
+                    class="bottom-nav-item {{ request()->routeIs('reports.create') ? 'active' : '' }}">
+
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Report</span>
+
+                </a>
+
+            @else
+
+                <a href="{{ route('login') }}"
+                    class="bottom-nav-item">
+
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Report</span>
+
+                </a>
+
+            @endauth
+
+            {{-- COMMUNITY --}}
+            <a href="#"
+                class="bottom-nav-item">
+
                 <i class="bi bi-people"></i>
                 <span>Community</span>
+
             </a>
 
+            {{-- PROFILE / DASHBOARD --}}
             @auth
-                <a href="#" class="bottom-nav-item">
+
+                <a href="{{ route('dashboard') }}"
+                    class="bottom-nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+
                     <i class="bi bi-person"></i>
                     <span>Profile</span>
+
                 </a>
+
             @else
-                <a href="{{ route('login') }}" class="bottom-nav-item">
+
+                <a href="{{ route('login') }}"
+                    class="bottom-nav-item">
+
                     <i class="bi bi-person"></i>
                     <span>Sign In</span>
+
                 </a>
+
             @endauth
 
         </nav>
 
     </div>
 
-    
-{{-- SHARED SEARCH MODAL --}}
-<div class="modal fade" id="searchModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content neyba-modal">
 
-            <div class="modal-header border-0">
-                <h5 class="modal-title">Search NEYBA</h5>
+    {{-- ========================================== --}}
+    {{-- SHARED SEARCH MODAL --}}
+    {{-- ========================================== --}}
 
-                <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal">
-                </button>
-            </div>
+    <div class="modal fade" id="searchModal" tabindex="-1">
 
-            <div class="modal-body">
+        <div class="modal-dialog modal-dialog-centered">
 
-                <form id="searchForm">
-                    <div class="search-box">
-                        <i class="bi bi-search"></i>
+            <div class="modal-content neyba-modal">
 
-                        <input
-                            type="search"
-                            id="globalSearch"
-                            class="form-control"
-                            placeholder="Search locations, reports and services..."
-                            autocomplete="off"
-                            data-search-url="{{ route('search.suggestions') }}"
-                            data-location-url="{{ route('location.store') }}"
-                        >
+                <div class="modal-header border-0">
+
+                    <h5 class="modal-title">
+                        Search NEYBA
+                    </h5>
+
+                    <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <form id="searchForm">
+
+                        <div class="search-box">
+
+                            <i class="bi bi-search"></i>
+
+                            <input
+                                type="search"
+                                id="globalSearch"
+                                class="form-control"
+                                placeholder="Search locations, reports and services..."
+                                autocomplete="off"
+                                data-search-url="{{ route('search.suggestions') }}"
+                                data-location-url="{{ route('location.store') }}"
+                            >
+
+                        </div>
+
+                    </form>
+
+                    <p class="search-hint" id="searchHint">
+                        Discover locations, reports and local information.
+                    </p>
+
+                    <div id="searchResults"
+                        class="search-results mt-3"
+                        aria-live="polite">
                     </div>
-                </form>
 
-                <p class="search-hint" id="searchHint">
-                    Discover locations, reports and local information.
-                </p>
-
-                <div id="searchResults" class="search-results mt-3"
-                    aria-live="polite">
                 </div>
 
             </div>
 
         </div>
+
     </div>
-</div>
 
 
+    {{-- ========================================== --}}
     {{-- SHARED ASK NEYBA MODAL --}}
+    {{-- ========================================== --}}
+
     <div class="modal fade" id="askNeybaModal" tabindex="-1">
+
         <div class="modal-dialog modal-dialog-centered">
+
             <div class="modal-content neyba-modal">
 
                 <div class="modal-header border-0">
+
                     <h5 class="modal-title">
+
                         <i class="bi bi-stars me-2 neyba-primary"></i>
                         Ask NEYBA
+
                     </h5>
 
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal">
+                    </button>
+
                 </div>
 
                 <div class="modal-body">
 
                     <div class="ask-welcome">
+
                         <div class="ask-icon">
                             <i class="bi bi-stars"></i>
                         </div>
@@ -392,9 +494,11 @@
                             Ask questions about locations, nearby services
                             and what's happening around you.
                         </p>
+
                     </div>
 
                     <form id="askNeybaForm">
+
                         <div class="input-group">
 
                             <input type="text"
@@ -408,22 +512,32 @@
                             </button>
 
                         </div>
+
                     </form>
 
-                    <div id="askNeybaResponse" class="ask-response d-none">
+                    <div id="askNeybaResponse"
+                        class="ask-response d-none">
+
                         <strong>NEYBA</strong>
+
                         <p>
                             Thanks for your question! The intelligent assistant
                             will be connected to our local information system
                             in a future release.
                         </p>
+
                     </div>
 
                 </div>
+
             </div>
+
         </div>
+
     </div>
 
+
+    {{-- PAGE-SPECIFIC SCRIPTS --}}
     @stack('scripts')
 
 </body>

@@ -16,6 +16,7 @@ class Report extends Model
         'description',
         'status',
         'verification_status',
+        'needs_investigation',
         'visibility',
         'condition',
         'latitude',
@@ -40,6 +41,7 @@ class Report extends Model
             'reviewed_at' => 'datetime',
             'reported_at' => 'datetime',
             'expires_at' => 'datetime',
+            'needs_investigation' => 'boolean',
         ];
     }
 

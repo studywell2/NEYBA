@@ -76,6 +76,7 @@ class SearchController extends Controller
                     'id' => $lga->id,
                     'title' => $lga->name,
                     'subtitle' => 'Local Government Area, Lagos',
+                    'url' => route('lgas.show', $lga->slug),
                 ];
             });
 
@@ -92,6 +93,7 @@ class SearchController extends Controller
                     'title' => $category->name,
                     'subtitle' => 'Local information category',
                     'icon' => $category->icon,
+                    'url' => route('categories.show', $category->slug),
                 ];
             });
 
@@ -137,6 +139,7 @@ class SearchController extends Controller
                         ($report->neighbourhood?->lga?->name ?? 'Lagos')
                     ),
                     'verification' => $report->verification_status,
+                    'url' => route('reports.show', $report),
                 ];
             });
 

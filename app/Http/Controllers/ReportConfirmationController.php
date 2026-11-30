@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Report;
 use App\Models\ReportConfirmation;
+use App\Services\ReportVerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +15,12 @@ class ReportConfirmationController extends Controller
     /**
      * Confirm or dispute a community report.
      */
-    public function store(Request $request, Report $report): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        Report $report,
+        ReportVerificationService $verificationService
+    ): RedirectResponse {
+
         $validated = $request->validate([
             'type' => ['required', 'in:confirm,dispute'],
             'comment' => ['nullable', 'string', 'max:1000'],
@@ -23,24 +28,25 @@ class ReportConfirmationController extends Controller
 
         $user = $request->user();
 
-        // Users cannot vote on their own reports.
-        if ($report->user_id === $user->id) {
-            throw ValidationException::withMessages([
-                'type' => 'You cannot confirm or dispute your own report.',
-            ]);
-        }
+        DB::transaction(function () use ($report, $user, $validated, $verificationService) {
 
-        DB::transaction(function () use ($report, $user, $validated) {
-
-            // Lock the report while processing the vote.
+            // Lock the report while processing the response.
             $lockedReport = Report::whereKey($report->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Do not accept votes on rejected or expired reports.
+            // Prevent voting on your own report.
+            if ($lockedReport->user_id === $user->id) {
+                throw ValidationException::withMessages([
+                    'type' => 'You cannot confirm or dispute your own report.',
+                ]);
+            }
+
+            // Only public, non-rejected and unexpired reports
+            // can receive community responses.
             if (
+                $lockedReport->visibility !== 'public' ||
                 $lockedReport->status === 'rejected' ||
-                $lockedReport->verification_status === 'disputed' ||
                 (
                     $lockedReport->expires_at &&
                     $lockedReport->expires_at->isPast()
@@ -51,19 +57,21 @@ class ReportConfirmationController extends Controller
                 ]);
             }
 
-            // Check whether this user has already voted.
+            // First response is permanent.
             $existingVote = ReportConfirmation::where(
                 'report_id',
                 $lockedReport->id
-            )->where('user_id', $user->id)->exists();
+            )
+                ->where('user_id', $user->id)
+                ->exists();
 
             if ($existingVote) {
                 throw ValidationException::withMessages([
-                    'type' => 'You have already responded to this report.',
+                    'type' => 'You have already responded to this report. Your first response is permanent.',
                 ]);
             }
 
-            // Save the community vote.
+            // Record the community response.
             ReportConfirmation::create([
                 'report_id' => $lockedReport->id,
                 'user_id' => $user->id,
@@ -71,16 +79,14 @@ class ReportConfirmationController extends Controller
                 'comment' => $validated['comment'] ?? null,
             ]);
 
-            // Update the appropriate counter.
+            // Update the latest confirmation timestamp.
             if ($validated['type'] === 'confirm') {
-                $lockedReport->confirmation_count++;
-
                 $lockedReport->last_confirmed_at = now();
-            } else {
-                $lockedReport->dispute_count++;
+                $lockedReport->save();
             }
 
-            $lockedReport->save();
+            // Recalculate counters and evaluate community verification.
+            $verificationService->evaluate($lockedReport);
         });
 
         return back()->with(
