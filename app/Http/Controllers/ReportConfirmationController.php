@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Report;
 use App\Models\ReportConfirmation;
+use App\Notifications\ReportConfirmedNotification;
+use App\Notifications\ReportDisputedNotification;
+use App\Notifications\ReportVerifiedNotification;
 use App\Services\ReportVerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +31,7 @@ class ReportConfirmationController extends Controller
 
         $user = $request->user();
 
-        DB::transaction(function () use ($report, $user, $validated, $verificationService) {
+        $result = DB::transaction(function () use ($report, $user, $validated, $verificationService) {
 
             // Lock the report while processing the response.
             $lockedReport = Report::whereKey($report->id)
@@ -71,6 +74,10 @@ class ReportConfirmationController extends Controller
                 ]);
             }
 
+            // Remember the previous verification status.
+            $previousVerificationStatus =
+                $lockedReport->verification_status;
+
             // Record the community response.
             ReportConfirmation::create([
                 'report_id' => $lockedReport->id,
@@ -87,7 +94,46 @@ class ReportConfirmationController extends Controller
 
             // Recalculate counters and evaluate community verification.
             $verificationService->evaluate($lockedReport);
+
+            // Retrieve the updated report.
+            $updatedReport = $lockedReport->fresh([
+                'user',
+                'category',
+                'neighbourhood',
+            ]);
+
+            return [
+                'report' => $updatedReport,
+                'previous_status' => $previousVerificationStatus,
+                'new_status' => $updatedReport->verification_status,
+            ];
         });
+
+        // Notify the report owner only after the transaction succeeds.
+        $reportOwner = $result['report']->user;
+
+        if ($reportOwner) {
+
+            if ($validated['type'] === 'confirm') {
+                $reportOwner->notify(
+                    new ReportConfirmedNotification($result['report'])
+                );
+            } else {
+                $reportOwner->notify(
+                    new ReportDisputedNotification($result['report'])
+                );
+            }
+
+            // Notify when the report first reaches community verification.
+            if (
+                $result['previous_status'] !== 'community_verified' &&
+                $result['new_status'] === 'community_verified'
+            ) {
+                $reportOwner->notify(
+                    new ReportVerifiedNotification($result['report'])
+                );
+            }
+        }
 
         return back()->with(
             'status',

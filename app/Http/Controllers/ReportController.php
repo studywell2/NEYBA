@@ -6,6 +6,8 @@ use App\Models\Lga;
 use App\Models\Neighbourhood;
 use App\Models\Report;
 use App\Models\ReportCategory;
+use App\Models\SavedLocation;
+use App\Notifications\NewNeighbourhoodReportNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class ReportController extends Controller
 {
@@ -129,7 +132,7 @@ class ReportController extends Controller
 
                 return $report;
             });
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
             // Remove uploaded files if the database transaction fails.
             if (!empty($storedPaths)) {
                 Storage::disk('public')->delete($storedPaths);
@@ -144,9 +147,44 @@ class ReportController extends Controller
                 ]);
         }
 
+        /*
+         * Notify users who saved this neighbourhood.
+         *
+         * Notifications are sent after the report transaction
+         * succeeds. The report owner is excluded.
+         */
+        $savedLocations = SavedLocation::with('user')
+            ->where('neighbourhood_id', $report->neighbourhood_id)
+            ->where('user_id', '!=', $request->user()->id)
+            ->get()
+            ->unique('user_id');
+
+        $report->load([
+            'category',
+            'neighbourhood',
+        ]);
+
+        foreach ($savedLocations as $savedLocation) {
+            if (!$savedLocation->user) {
+                continue;
+            }
+
+            try {
+                $savedLocation->user->notify(
+                    new NewNeighbourhoodReportNotification($report)
+                );
+            } catch (Throwable $exception) {
+                // A notification failure must not undo report submission.
+                report($exception);
+            }
+        }
+
         return redirect()
             ->route('home')
-            ->with('status', 'Your report has been submitted successfully and is awaiting community verification.');
+            ->with(
+                'status',
+                'Your report has been submitted successfully and is awaiting community verification.'
+            );
     }
 
     /**

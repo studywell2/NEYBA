@@ -47,13 +47,11 @@ class RegistrationController extends Controller
 
         // Prevent duplicate accounts, including different email casing.
         $existingUser = User::whereRaw('LOWER(email) = ?', [$email])->exists();
-
+        
         if ($existingUser) {
-            return back()
-                ->withInput($request->only('name', 'email'))
-                ->withErrors([
-                    'email' => 'An account already exists with this email address. Please sign in instead.',
-                ]);
+            return redirect()
+                ->route('login')
+                ->with('status', 'An account already exists with this email address. Please sign in.');
         }
 
         // Find an existing pending registration, if one exists.

@@ -64,7 +64,7 @@
 
             <div class="neyba-auth-login">
                 Already have an account?
-                <a href="#">Sign in</a>
+                <a href="{{ route('login') }}">Sign in</a>
             </div>
 
         </div>

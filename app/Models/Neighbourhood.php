@@ -35,4 +35,12 @@ class Neighbourhood extends Model
     {
         return $this->hasMany(Report::class);
     }
+
+    /**
+     * Users who have saved this neighbourhood.
+     */
+    public function savedLocations(): HasMany
+    {
+        return $this->hasMany(SavedLocation::class);
+    }
 }

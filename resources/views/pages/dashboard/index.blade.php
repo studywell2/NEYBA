@@ -187,15 +187,25 @@
             </div>
 
             @if($stats['total_reports'] > 0)
+
                 <span class="dashboard-report-count">
                     {{ $stats['total_reports'] }} reports
                 </span>
+
             @endif
 
         </div>
 
 
         @forelse($recentReports as $report)
+
+            @php
+                $isExpired = $report->status === 'expired'
+                    || (
+                        $report->expires_at
+                        && $report->expires_at->isPast()
+                    );
+            @endphp
 
             <article class="dashboard-report-card">
 
@@ -246,18 +256,25 @@
                     <div class="dashboard-report-badges">
 
                         {{-- MODERATION STATUS --}}
-                        @if($report->status === 'approved')
-
-                            <span class="dashboard-badge success">
-                                <i class="bi bi-check-circle"></i>
-                                Approved
-                            </span>
-
-                        @elseif($report->status === 'rejected')
+                        @if($report->status === 'rejected')
 
                             <span class="dashboard-badge danger">
                                 <i class="bi bi-x-circle"></i>
                                 Rejected
+                            </span>
+
+                        @elseif($isExpired)
+
+                            <span class="dashboard-badge neutral">
+                                <i class="bi bi-clock-history"></i>
+                                Expired
+                            </span>
+
+                        @elseif($report->status === 'verified')
+
+                            <span class="dashboard-badge success">
+                                <i class="bi bi-check-circle"></i>
+                                Approved
                             </span>
 
                         @else
@@ -310,6 +327,7 @@
                 </div>
 
 
+                {{-- VIEW REPORT --}}
                 <div class="dashboard-report-arrow">
 
                     <a href="{{ route('reports.show', $report) }}"
@@ -352,6 +370,7 @@
         @endforelse
 
 
+        {{-- VIEW ALL REPORTS --}}
         @if($recentReports->isNotEmpty())
 
             <div class="dashboard-view-all">
@@ -360,7 +379,10 @@
                     Showing your latest {{ $recentReports->count() }} reports
                 </span>
 
-                {{-- MY REPORTS PAGE WILL BE CONNECTED LATER --}}
+                <a href="{{ route('my-reports.index') }}">
+                    View all reports
+                    <i class="bi bi-arrow-right"></i>
+                </a>
 
             </div>
 
