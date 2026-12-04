@@ -1,17 +1,33 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <meta name="theme-color" content="#35116F">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <meta name="description"
+        content="NEYBA is your local community intelligence app. Discover neighbourhood reports, updates and community information.">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="NEYBA">
+
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+
+    <link rel="icon" type="image/png" href="{{ asset('images/pwa/icon-192.png') }}">
+
+    <link rel="apple-touch-icon" href="{{ asset('images/pwa/icon-192.png') }}">
 
     <title>@yield('title', 'NEYBA - Your Local Intelligence App')</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
+
 
 <body>
 
@@ -23,13 +39,9 @@
 
                 <div class="header-inner">
 
-                    <a href="{{ route('home') }}"
-                        class="brand neyba-brand"
-                        aria-label="NEYBA Home">
+                    <a href="{{ route('home') }}" class="brand neyba-brand" aria-label="NEYBA Home">
 
-                        <img
-                            src="{{ asset('images/brand/neyba-logo.png') }}"
-                            alt="NEYBA symbol"
+                        <img src="{{ asset('images/brand/neyba-logo.png') }}" alt="NEYBA symbol"
                             class="neyba-brand-logo">
 
                         <h2 class="neyba-brand-name">NEYBA</h2>
@@ -39,22 +51,16 @@
                     <div class="header-actions">
 
                         {{-- SEARCH --}}
-                        <button class="header-icon-btn"
-                            type="button"
-                            data-bs-toggle="modal"
-                            data-bs-target="#searchModal"
-                            aria-label="Search">
+                        <button class="header-icon-btn" type="button" data-bs-toggle="modal"
+                            data-bs-target="#searchModal" aria-label="Search">
 
                             <i class="bi bi-search"></i>
 
                         </button>
 
                         {{-- ASK NEYBA --}}
-                        <button class="header-icon-btn"
-                            type="button"
-                            data-bs-toggle="modal"
-                            data-bs-target="#askNeybaModal"
-                            aria-label="Ask NEYBA">
+                        <button class="header-icon-btn" type="button" data-bs-toggle="modal"
+                            data-bs-target="#askNeybaModal" aria-label="Ask NEYBA">
 
                             <i class="bi bi-stars"></i>
 
@@ -66,8 +72,10 @@
 
                                 <button class="header-icon-btn notification-trigger" type="button" id="notificationDropdown"
                                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications"
-                                    data-latest-url="{{ route('notifications.latest') }}" data-count-url="{{ route('notifications.unread-count') }}"
-                                    data-read-all-url="{{ route('notifications.read-all') }}" data-read-url="{{ url('/notifications') }}">
+                                    data-latest-url="{{ route('notifications.latest') }}"
+                                    data-count-url="{{ route('notifications.unread-count') }}"
+                                    data-read-all-url="{{ route('notifications.read-all') }}"
+                                    data-read-url="{{ url('/notifications') }}">
                                     <i class="bi bi-bell"></i>
                                     <span class="notification-count" id="notificationCount" style="display: none;">0</span>
                                 </button>
@@ -104,11 +112,8 @@
 
                             <div class="dropdown">
 
-                                <button class="profile-trigger"
-                                    type="button"
-                                    data-bs-toggle="dropdown"
-                                    aria-expanded="false"
-                                    aria-label="User profile">
+                                <button class="profile-trigger" type="button" data-bs-toggle="dropdown"
+                                    aria-expanded="false" aria-label="User profile">
 
                                     @if(auth()->user()->profile_photo_url)
                                         <img src="{{ auth()->user()->profile_photo_url }}" alt="{{ auth()->user()->name }}"
@@ -128,7 +133,8 @@
                                         <div class="profile-menu-user">
 
                                             @if(auth()->user()->profile_photo_url)
-                                                <img src="{{ auth()->user()->profile_photo_url }}" alt="{{ auth()->user()->name }}" class="profile-menu-avatar">
+                                                <img src="{{ auth()->user()->profile_photo_url }}"
+                                                    alt="{{ auth()->user()->name }}" class="profile-menu-avatar">
                                             @else
                                                 <span class="profile-menu-avatar profile-menu-avatar-initial">
                                                     {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
@@ -145,8 +151,7 @@
                                     </div>
 
                                     {{-- DASHBOARD --}}
-                                    <a class="dropdown-item"
-                                        href="{{ route('dashboard') }}">
+                                    <a class="dropdown-item" href="{{ route('dashboard') }}">
 
                                         <i class="bi bi-speedometer2"></i>
                                         Dashboard
@@ -156,8 +161,7 @@
                                     <div class="dropdown-divider"></div>
 
                                     {{-- USER PROFILE --}}
-                                    <a class="dropdown-item"
-                                        href="{{ route('profile.show') }}">
+                                    <a class="dropdown-item" href="{{ route('profile.show') }}">
 
                                         <i class="bi bi-person"></i>
                                         My Profile
@@ -174,8 +178,7 @@
                                     </a>
 
                                     {{-- SAVED LOCATIONS --}}
-                                    <a class="dropdown-item"
-                                        href="{{ route('saved-locations.index') }}">
+                                    <a class="dropdown-item" href="{{ route('saved-locations.index') }}">
 
                                         <i class="bi bi-bookmark"></i>
                                         Saved Locations
@@ -183,20 +186,34 @@
                                     </a>
 
                                     {{-- ACCOUNT SETTINGS --}}
-                <a class="dropdown-item" href="{{ route('profile.show') }}">
+                                    <a class="dropdown-item" href="{{ route('profile.show') }}">
 
-                        <i class="bi bi-gear"></i>
-                        Account Settings
+                                        <i class="bi bi-gear"></i>
+                                        Account Settings
 
                                     </a>
+
+                                    {{-- PUSH NOTIFICATION SETTINGS --}}
+                                    <button type="button" class="dropdown-item" id="enablePushNotifications"
+                                        data-url="{{ route('firebase.devices.store') }}">
+
+                                        <i class="bi bi-bell"></i>
+                                        Enable Push Notifications
+
+                                    </button>
+
+                                    <small id="pushNotificationStatus" class="d-block px-3 py-2 text-muted"
+                                        aria-live="polite">
+                                        Receive important community updates.
+                                    </small>
+
                                     <div class="dropdown-divider"></div>
 
                                     {{-- LOGOUT --}}
                                     <form method="POST" action="{{ route('logout') }}">
                                         @csrf
 
-                                        <button class="dropdown-item text-danger"
-                                            type="submit">
+                                        <button class="dropdown-item text-danger" type="submit">
 
                                             <i class="bi bi-box-arrow-right"></i>
                                             Logout
@@ -213,15 +230,13 @@
                             {{-- GUEST AUTHENTICATION LINKS --}}
                             <div class="d-flex align-items-center gap-2">
 
-                                <a href="{{ route('login') }}"
-                                    class="btn btn-sm btn-outline-light">
+                                <a href="{{ route('login') }}" class="btn btn-sm btn-outline-light">
 
                                     Sign In
 
                                 </a>
 
-                                <a href="{{ route('register') }}"
-                                    class="btn btn-sm btn-light">
+                                <a href="{{ route('register') }}" class="btn btn-sm btn-light">
 
                                     Join NEYBA
 
@@ -240,9 +255,7 @@
 
                     <div class="dropdown location-dropdown">
 
-                        <button class="location-selector dropdown-toggle"
-                            type="button"
-                            data-bs-toggle="dropdown"
+                        <button class="location-selector dropdown-toggle" type="button" data-bs-toggle="dropdown"
                             aria-expanded="false">
 
                             <i class="bi bi-geo-alt"></i>
@@ -276,14 +289,11 @@
 
                                     <li>
 
-                                        <form method="POST"
-                                            action="{{ route('location.store') }}">
+                                        <form method="POST" action="{{ route('location.store') }}">
 
                                             @csrf
 
-                                            <input type="hidden"
-                                                name="neighbourhood_id"
-                                                value="{{ $neighbourhood->id }}">
+                                            <input type="hidden" name="neighbourhood_id" value="{{ $neighbourhood->id }}">
 
                                             <button
                                                 class="dropdown-item location-option {{ $selectedNeighbourhood && $selectedNeighbourhood->id === $neighbourhood->id ? 'active' : '' }}"
@@ -335,8 +345,7 @@
         <nav class="neyba-bottom-nav" aria-label="Main navigation">
 
             {{-- HOME --}}
-            <a href="{{ route('home') }}"
-                class="bottom-nav-item {{ request()->routeIs('home') ? 'active' : '' }}">
+            <a href="{{ route('home') }}" class="bottom-nav-item {{ request()->routeIs('home') ? 'active' : '' }}">
 
                 <i class="bi bi-house"></i>
                 <span>Home</span>
@@ -344,11 +353,11 @@
             </a>
 
             {{-- EXPLORE --}}
-<a href="{{ route('explore.index') }}"
-   class="bottom-nav-item {{ request()->routeIs('explore.*') ? 'active' : '' }}">
-    <i class="bi bi-compass"></i>
-    <span>Explore</span>
-</a>
+            <a href="{{ route('explore.index') }}"
+                class="bottom-nav-item {{ request()->routeIs('explore.*') ? 'active' : '' }}">
+                <i class="bi bi-compass"></i>
+                <span>Explore</span>
+            </a>
             {{-- REPORT --}}
             @auth
 
@@ -372,11 +381,11 @@
             @endauth
 
             {{-- COMMUNITY --}}
-<a href="{{ route('community.index') }}"
-   class="bottom-nav-item {{ request()->routeIs('community.*') ? 'active' : '' }}">
-    <i class="bi bi-people"></i>
-    <span>Community</span>
-</a>
+            <a href="{{ route('community.index') }}"
+                class="bottom-nav-item {{ request()->routeIs('community.*') ? 'active' : '' }}">
+                <i class="bi bi-people"></i>
+                <span>Community</span>
+            </a>
 
             {{-- PROFILE / DASHBOARD --}}
             @auth
@@ -420,9 +429,7 @@
                         Search NEYBA
                     </h5>
 
-                    <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal">
                     </button>
 
                 </div>
@@ -435,15 +442,10 @@
 
                             <i class="bi bi-search"></i>
 
-                            <input
-                                type="search"
-                                id="globalSearch"
-                                class="form-control"
-                                placeholder="Search locations, reports and services..."
-                                autocomplete="off"
+                            <input type="search" id="globalSearch" class="form-control"
+                                placeholder="Search locations, reports and services..." autocomplete="off"
                                 data-search-url="{{ route('search.suggestions') }}"
-                                data-location-url="{{ route('location.store') }}"
-                            >
+                                data-location-url="{{ route('location.store') }}">
 
                         </div>
 
@@ -453,9 +455,7 @@
                         Discover locations, reports and local information.
                     </p>
 
-                    <div id="searchResults"
-                        class="search-results mt-3"
-                        aria-live="polite">
+                    <div id="searchResults" class="search-results mt-3" aria-live="polite">
                     </div>
 
                 </div>
@@ -470,11 +470,7 @@
     {{-- SHARED ASK NEYBA CHAT MODAL --}}
     {{-- ========================================== --}}
 
-    <div class="modal fade"
-        id="askNeybaModal"
-        tabindex="-1"
-        aria-labelledby="askNeybaModalTitle"
-        aria-hidden="true">
+    <div class="modal fade" id="askNeybaModal" tabindex="-1" aria-labelledby="askNeybaModalTitle" aria-hidden="true">
 
         <div class="modal-dialog modal-dialog-centered modal-xl ask-modal-dialog">
 
@@ -497,10 +493,7 @@
 
                     </div>
 
-                    <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal"
-                        aria-label="Close">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
                     </button>
 
                 </div>
@@ -514,9 +507,7 @@
                             {{-- CONVERSATION SIDEBAR --}}
                             <aside class="col-md-4 ask-chat-sidebar">
 
-                                <button type="button"
-                                    class="btn ask-new-chat-btn w-100"
-                                    id="askNeybaNewChat">
+                                <button type="button" class="btn ask-new-chat-btn w-100" id="askNeybaNewChat">
 
                                     <i class="bi bi-plus-lg me-2"></i>
                                     New conversation
@@ -527,9 +518,7 @@
                                     Recent conversations
                                 </div>
 
-                                <div id="askNeybaHistory"
-                                    class="ask-history-list"
-                                    aria-live="polite">
+                                <div id="askNeybaHistory" class="ask-history-list" aria-live="polite">
 
                                     <p class="small text-muted p-2">
                                         Your conversations will appear here.
@@ -542,9 +531,7 @@
                             {{-- CHAT AREA --}}
                             <section class="col-md-8 ask-chat-main">
 
-                                <div id="askNeybaMessages"
-                                    class="ask-messages"
-                                    aria-live="polite">
+                                <div id="askNeybaMessages" class="ask-messages" aria-live="polite">
 
                                     <div class="ask-welcome">
 
@@ -565,18 +552,15 @@
 
                                         <div class="ask-suggestions">
 
-                                            <button type="button"
-                                                class="ask-suggestion">
+                                            <button type="button" class="ask-suggestion">
                                                 What's happening in my area?
                                             </button>
 
-                                            <button type="button"
-                                                class="ask-suggestion">
+                                            <button type="button" class="ask-suggestion">
                                                 Are there any electricity reports?
                                             </button>
 
-                                            <button type="button"
-                                                class="ask-suggestion">
+                                            <button type="button" class="ask-suggestion">
                                                 Show me water supply reports.
                                             </button>
 
@@ -589,25 +573,18 @@
                                 {{-- MESSAGE INPUT --}}
                                 <div class="ask-chat-footer">
 
-                                    <form id="askNeybaForm"
-                                        data-ask-url="{{ route('ask-neyba.ask') }}"
+                                    <form id="askNeybaForm" data-ask-url="{{ route('ask-neyba.ask') }}"
                                         data-history-url="{{ route('ask-neyba.history') }}"
                                         data-show-url="{{ route('ask-neyba.conversations.show', ['conversation' => '__ID__']) }}"
                                         data-delete-url="{{ route('ask-neyba.conversations.destroy', ['conversation' => '__ID__']) }}">
 
                                         <div class="input-group ask-input-group">
 
-                                            <input type="text"
-                                                id="askNeybaInput"
-                                                class="form-control"
-                                                placeholder="Ask anything about your area..."
-                                                maxlength="2000"
-                                                autocomplete="off"
-                                                required>
+                                            <input type="text" id="askNeybaInput" class="form-control"
+                                                placeholder="Ask anything about your area..." maxlength="2000"
+                                                autocomplete="off" required>
 
-                                            <button class="btn neyba-send-btn"
-                                                type="submit"
-                                                id="askNeybaSend"
+                                            <button class="btn neyba-send-btn" type="submit" id="askNeybaSend"
                                                 aria-label="Send message">
 
                                                 <i class="bi bi-send-fill"></i>
@@ -618,9 +595,7 @@
 
                                     </form>
 
-                                    <div id="askNeybaStatus"
-                                        class="small text-muted mt-2"
-                                        aria-live="polite">
+                                    <div id="askNeybaStatus" class="small text-muted mt-2" aria-live="polite">
 
                                         Responses are based on information
                                         currently available in NEYBA.
@@ -649,8 +624,7 @@
                                 your personal conversation history.
                             </p>
 
-                            <a href="{{ route('login') }}"
-                                class="btn neyba-send-btn">
+                            <a href="{{ route('login') }}" class="btn neyba-send-btn">
 
                                 Sign in to continue
 

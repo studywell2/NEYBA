@@ -10,9 +10,206 @@ window.$ = window.jQuery = $;
 
 import select2 from 'select2';
 
+import {
+    initializeFirebaseMessaging,
+    requestFirebaseNotificationPermission,
+    listenForFirebaseMessages
+} from './firebase';
+
 select2(window, $);
 
 document.addEventListener('DOMContentLoaded', () => {
+
+
+
+    /* =================================
+       FIREBASE PUSH NOTIFICATIONS
+    ================================= */
+
+    const pushButton = document.getElementById('enablePushNotifications');
+    const pushStatus = document.getElementById('pushNotificationStatus');
+
+    let firebaseReady = false;
+
+    function setPushStatus(message, type = 'muted') {
+        if (!pushStatus) return;
+
+        pushStatus.textContent = message;
+        pushStatus.className = `d-block px-3 py-2 small text-${type}`;
+    }
+
+    if (pushButton) {
+        // Initialize Firebase as soon as the page loads.
+        pushButton.disabled = true;
+        setPushStatus('Preparing notifications...', 'muted');
+
+        initializeFirebaseMessaging()
+            .then(result => {
+                firebaseReady = Boolean(result?.messaging);
+
+                if (firebaseReady) {
+                    listenForFirebaseMessages(payload => {
+                        console.log('NEYBA foreground message:', payload);
+
+                        const title =
+                            payload.notification?.title ||
+                            payload.data?.title ||
+                            'NEYBA Community Update';
+
+                        const body =
+                            payload.notification?.body ||
+                            payload.data?.body ||
+                            'You have a new community notification.';
+
+                        // Refresh the notification list if available.
+                        if (typeof loadNotifications === 'function') {
+                            loadNotifications();
+                        }
+
+                        if (Notification.permission === 'granted') {
+                            const browserNotification = new Notification(title, {
+                                body: body,
+                                icon: '/images/brand/neyba-logo.png'
+                            });
+
+                            browserNotification.onclick = () => {
+                                window.focus();
+                                browserNotification.close();
+                            };
+                        }
+                    });
+                }
+
+                pushButton.disabled = false;
+
+                if (!firebaseReady) {
+                    setPushStatus(
+                        'Push notifications are unavailable in this browser.',
+                        'warning'
+                    );
+                    return;
+                }
+
+                if (!('Notification' in window)) {
+                    setPushStatus(
+                        'This browser does not support notifications.',
+                        'warning'
+                    );
+                    return;
+                }
+
+                if (Notification.permission === 'granted') {
+                    setPushStatus(
+                        'Notifications are allowed. Click to connect this device.',
+                        'success'
+                    );
+                } else if (Notification.permission === 'denied') {
+                    setPushStatus(
+                        'Notifications are blocked in your browser settings.',
+                        'warning'
+                    );
+                } else {
+                    setPushStatus(
+                        'Enable notifications to receive community updates.',
+                        'muted'
+                    );
+                }
+            })
+            .catch(error => {
+                console.error('Firebase initialization failed:', error);
+
+                pushButton.disabled = false;
+
+                setPushStatus(
+                    'Could not initialize notifications. Please refresh.',
+                    'danger'
+                );
+            });
+
+        // Register this browser when the user clicks the button.
+        pushButton.addEventListener('click', async () => {
+            if (!firebaseReady) {
+                setPushStatus(
+                    'Notifications are still preparing. Please try again.',
+                    'warning'
+                );
+                return;
+            }
+
+            const originalContent = pushButton.innerHTML;
+
+            pushButton.disabled = true;
+            setPushStatus('Requesting notification permission...', 'muted');
+
+            try {
+                // This call starts directly from the user's click.
+                const token = await requestFirebaseNotificationPermission();
+
+                if (!token) {
+                    setPushStatus(
+                        Notification.permission === 'denied'
+                            ? 'Permission denied. Allow notifications in your browser settings.'
+                            : 'Notification permission was not granted.',
+                        'warning'
+                    );
+                    return;
+                }
+
+                const endpoint = pushButton.dataset.url;
+
+                if (!endpoint) {
+                    throw new Error('Firebase registration URL is missing.');
+                }
+
+                const csrfToken = document.querySelector(
+                    'meta[name="csrf-token"]'
+                )?.content || '';
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({
+                        token: token,
+                        platform: 'web'
+                    })
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || 'Could not register this device.'
+                    );
+                }
+
+                setPushStatus(
+                    'Notifications enabled successfully on this device!',
+                    'success'
+                );
+
+                console.log('NEYBA device registered for Firebase notifications.');
+
+            } catch (error) {
+                console.error('Push notification setup failed:', error);
+
+                setPushStatus(
+                    error.message || 'Unable to enable notifications.',
+                    'danger'
+                );
+            } finally {
+                pushButton.disabled = false;
+                pushButton.innerHTML = originalContent;
+            }
+        });
+    }
+
+
 
     /* =================================
        SELECT2 INITIALIZATION
@@ -1380,15 +1577,25 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             removeAskTyping();
 
+            const isDailyLimit = error.message?.toLowerCase()
+                .includes('daily ai question limit');
+
             appendAskMessage(
                 'assistant',
                 `I couldn't complete that request. ${error.message}`
             );
 
-            showAskStatus(
-                'Something went wrong. Please try again.',
-                'danger'
-            );
+            if (isDailyLimit) {
+                showAskStatus(
+                    'Daily AI limit reached. Please try again tomorrow.',
+                    'warning'
+                );
+            } else {
+                showAskStatus(
+                    'Something went wrong. Please try again.',
+                    'danger'
+                );
+            }
 
         } finally {
             removeAskTyping();

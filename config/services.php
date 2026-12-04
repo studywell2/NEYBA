@@ -7,10 +7,8 @@ return [
     | Third Party Services
     |--------------------------------------------------------------------------
     |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
+    | This file stores credentials for third-party services such as
+    | Mailgun, Postmark, AWS, OpenAI, Firebase and more.
     |
     */
 
@@ -34,5 +32,41 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | OpenAI Configuration
+    |--------------------------------------------------------------------------
+    */
+
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Firebase Configuration
+    |--------------------------------------------------------------------------
+    */
+
+    'firebase' => [
+    'api_key' => env('FIREBASE_API_KEY'),
+    'auth_domain' => env('FIREBASE_AUTH_DOMAIN'),
+    'project_id' => env('FIREBASE_PROJECT_ID'),
+    'storage_bucket' => env('FIREBASE_STORAGE_BUCKET'),
+    'messaging_sender_id' => env('FIREBASE_MESSAGING_SENDER_ID'),
+    'app_id' => env('FIREBASE_APP_ID'),
+    'measurement_id' => env('FIREBASE_MEASUREMENT_ID'),
+    'vapid_key' => env('FIREBASE_VAPID_KEY'),
+
+    // Private Firebase service account
+    'credentials' => env(
+        'FIREBASE_CREDENTIALS',
+        storage_path('app/firebase/service-account.json')
+    ),
+],
+
 
 ];

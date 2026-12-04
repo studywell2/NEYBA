@@ -94,7 +94,11 @@ class ReportController extends Controller
         $storedPaths = [];
 
         try {
-            $report = DB::transaction(function () use ($request, $validated, &$storedPaths) {
+            $report = DB::transaction(function () use (
+                $request,
+                $validated,
+                &$storedPaths
+            ) {
                 $report = Report::create([
                     'user_id' => $request->user()->id,
                     'report_category_id' => $validated['report_category_id'],
@@ -169,12 +173,20 @@ class ReportController extends Controller
                 continue;
             }
 
+            $notification = new NewNeighbourhoodReportNotification($report);
+
+            // Existing in-app database notification.
             try {
-                $savedLocation->user->notify(
-                    new NewNeighbourhoodReportNotification($report)
-                );
+                $savedLocation->user->notify($notification);
             } catch (Throwable $exception) {
-                // A notification failure must not undo report submission.
+                report($exception);
+            }
+
+            // New Firebase browser push notification.
+            // A push failure must not affect report submission.
+            try {
+                $notification->sendPushNotification($savedLocation->user);
+            } catch (Throwable $exception) {
                 report($exception);
             }
         }

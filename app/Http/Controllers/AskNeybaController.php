@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Illuminate\Support\Facades\RateLimiter;
 use App\Models\AskNeybaConversation;
 use App\Services\AskNeybaService;
 use Illuminate\Http\Request;
@@ -13,7 +13,7 @@ class AskNeybaController extends Controller
     public function ask(Request $request, AskNeybaService $assistant)
     {
         $validated = $request->validate([
-            'question' => ['required', 'string', 'min:2', 'max:2000'],
+            'question' => ['required', 'string', 'min:2', 'max:1000'],
             'conversation_id' => ['nullable', 'integer'],
         ]);
 
@@ -26,7 +26,43 @@ class AskNeybaController extends Controller
                 ->findOrFail($validated['conversation_id']);
         }
 
-        return DB::transaction(function () use ($validated, $user, $conversation, $assistant) {
+
+        // DAILY AI USAGE LIMIT: 10 QUESTIONS PER USER.
+        $activeNeighbourhoodId = $conversation?->neighbourhood_id
+            ?? session('neyba_neighbourhood_id');
+
+        $requiresAI = $assistant->requiresAI(
+            $validated['question'],
+            $activeNeighbourhoodId
+        );
+
+        $dailyLimitKey = 'ask-neyba-daily:' . $user->id;
+
+        if ($requiresAI) {
+
+            if (RateLimiter::tooManyAttempts($dailyLimitKey, 10)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You have reached your daily AI question limit of 10. Please try again tomorrow.',
+                    'remaining' => 0,
+                ], 429);
+            }
+
+            // Count this AI request until midnight.
+            $secondsUntilMidnight = max(
+                1,
+                now()->endOfDay()->timestamp - now()->timestamp
+            );
+
+            RateLimiter::hit(
+                $dailyLimitKey,
+                $secondsUntilMidnight
+            );
+        }
+
+
+        // Create the conversation and save the user's message.
+        $conversation = DB::transaction(function () use ($validated, $user, $conversation) {
             if (!$conversation) {
                 $conversation = $user->askNeybaConversations()->create([
                     'neighbourhood_id' => session('neyba_neighbourhood_id'),
@@ -40,39 +76,59 @@ class AskNeybaController extends Controller
                 'content' => $validated['question'],
             ]);
 
-            $result = $assistant->answer(
-                $validated['question'],
-                $conversation->neighbourhood_id
-            );
+            return $conversation;
+        });
 
-            $answer = $result['answer'];
+        // Retrieve recent conversation history.
+        $history = $conversation->messages()
+            ->latest('id')
+            ->take(10)
+            ->get()
+            ->reverse()
+            ->map(fn($message) => [
+                'role' => $message->role,
+                'content' => $message->content,
+            ])
+            ->values()
+            ->all();
 
+        // Generate the AI response outside the database transaction.
+        $result = $assistant->answer(
+            $validated['question'],
+            $conversation->neighbourhood_id,
+            $history
+        );
+
+        $answer = $result['answer'];
+
+        // Save the assistant response.
+        DB::transaction(function () use ($conversation, $answer, $result) {
             $conversation->messages()->create([
                 'role' => 'assistant',
                 'content' => $answer,
                 'metadata' => [
-                    'neighbourhood' => $result['neighbourhood'],
+                    'neighbourhood' => $result['neighbourhood'] ?? null,
                     'category' => $result['category'] ?? null,
-                    'reports' => $result['reports'],
+                    'reports' => $result['reports'] ?? [],
                 ],
             ]);
 
             $conversation->update([
                 'last_message_at' => now(),
             ]);
-
-            return response()->json([
-                'success' => true,
-                'conversation_id' => $conversation->id,
-                'question' => $validated['question'],
-                'answer' => $answer,
-                'data' => [
-                    'neighbourhood' => $result['neighbourhood'],
-                    'category' => $result['category'] ?? null,
-                    'reports' => $result['reports'],
-                ],
-            ]);
         });
+
+        return response()->json([
+            'success' => true,
+            'conversation_id' => $conversation->id,
+            'question' => $validated['question'],
+            'answer' => $answer,
+            'data' => [
+                'neighbourhood' => $result['neighbourhood'] ?? null,
+                'category' => $result['category'] ?? null,
+                'reports' => $result['reports'] ?? [],
+            ],
+        ]);
     }
 
     public function history(Request $request)

@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Log;
+
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportConfirmationController;
@@ -15,6 +17,9 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\AskNeybaController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\FirebaseDeviceController;
+
+use App\Services\FirebasePushNotificationService;
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -133,13 +138,11 @@ Route::middleware('auth')->group(function () {
     // NOTIFICATIONS
     // ======================================
 
-    // COMPLETE NOTIFICATION HISTORY
     Route::get('/notifications', [
         NotificationController::class,
         'index'
     ])->name('notifications.index');
 
-    // LATEST NOTIFICATIONS FOR HEADER DROPDOWN
     Route::get('/notifications/latest', [
         NotificationController::class,
         'latest'
@@ -147,7 +150,6 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:60,1')
         ->name('notifications.latest');
 
-    // UNREAD NOTIFICATION COUNT
     Route::get('/notifications/unread-count', [
         NotificationController::class,
         'unreadCount'
@@ -155,7 +157,6 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:60,1')
         ->name('notifications.unread-count');
 
-    // MARK ONE NOTIFICATION AS READ
     Route::patch('/notifications/{notification}/read', [
         NotificationController::class,
         'markAsRead'
@@ -163,7 +164,6 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,1')
         ->name('notifications.read');
 
-    // MARK ALL NOTIFICATIONS AS READ
     Route::patch('/notifications/read-all', [
         NotificationController::class,
         'markAllAsRead'
@@ -171,13 +171,77 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:10,1')
         ->name('notifications.read-all');
 
-    // DELETE ONE NOTIFICATION
     Route::delete('/notifications/{notification}', [
         NotificationController::class,
         'destroy'
     ])
         ->middleware('throttle:30,1')
         ->name('notifications.destroy');
+
+
+    // ======================================
+    // FIREBASE PUSH NOTIFICATIONS
+    // ======================================
+
+    // Register browser device
+    Route::post('/firebase/devices', [
+        FirebaseDeviceController::class,
+        'store'
+    ])
+        ->middleware('throttle:10,1')
+        ->name('firebase.devices.store');
+
+
+    // Temporary test notification
+    Route::post('/firebase/test-notification', function (
+        FirebasePushNotificationService $firebase
+    ) {
+
+        $device = auth()->user()
+            ->firebaseDevices()
+            ->latest()
+            ->first();
+
+        if (!$device) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No registered device found.',
+            ], 404);
+        }
+
+        try {
+
+            $firebase->sendToDevice(
+                $device->token,
+                'NEYBA Test Notification',
+                'Congratulations! Your Firebase push notification is working.',
+                [
+                    'type' => 'test',
+                    'url' => '/dashboard',
+                ]
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Firebase notification sent successfully.',
+            ]);
+
+        } catch (\Throwable $exception) {
+
+            Log::error('NEYBA Firebase test notification failed.', [
+                'user_id' => auth()->id(),
+                'error' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Firebase notification could not be sent. Check the application log.',
+            ], 502);
+        }
+
+    })
+        ->middleware('throttle:3,1')
+        ->name('firebase.test-notification');
 
 
     // ======================================
@@ -188,7 +252,7 @@ Route::middleware('auth')->group(function () {
         AskNeybaController::class,
         'ask'
     ])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:5,1')
         ->name('ask-neyba.ask');
 
     Route::get('/ask-neyba/conversations', [
@@ -249,10 +313,9 @@ Route::middleware('auth')->group(function () {
     ])->name('saved-locations.destroy');
 
 
-
     // ======================================
-// USER PROFILE
-// ======================================
+    // USER PROFILE
+    // ======================================
 
     Route::get('/profile', [
         ProfileController::class,
@@ -277,6 +340,7 @@ Route::middleware('auth')->group(function () {
     ])
         ->middleware('throttle:10,1')
         ->name('profile.photo.remove');
+
 
     // ======================================
     // ACCOUNT SECURITY - TWO-FACTOR AUTH
@@ -359,20 +423,16 @@ Route::get('/lgas/{lga}/neighbourhoods', [
 // PUBLIC BROWSING PAGES
 // ==========================================
 
-// EXPLORE PAGE
 Route::get('/explore', [
     ExploreController::class,
     'index'
 ])->name('explore.index');
 
-// COMMUNITY PAGE
 Route::get('/community', [
     ExploreController::class,
     'community'
 ])->name('community.index');
 
-
-// INDIVIDUAL NEIGHBOURHOOD PAGE
 Route::get('/lgas/{lga:slug}/neighbourhoods/{neighbourhood:slug}', [
     BrowseController::class,
     'neighbourhood'

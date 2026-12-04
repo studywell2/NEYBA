@@ -1,0 +1,48 @@
+
+{
+    "id": "/",
+    "name": "NEYBA - Your Local Intelligence App",
+    "short_name": "NEYBA",
+    "description": "Your local community intelligence app. Discover neighbourhood reports, updates and community information.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#ffffff",
+    "theme_color": "#35116F",
+    "categories": [
+        "social",
+        "lifestyle",
+        "utilities"
+    ],
+    "icons": [
+        {
+            "src": "/images/pwa/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/pwa/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/images/pwa/desktop-dashboard.png",
+            "sizes": "1920x855",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "NEYBA desktop dashboard"
+        },
+        {
+            "src": "/images/pwa/mobile-dashboard.png",
+            "sizes": "818x1821",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "NEYBA mobile dashboard"
+        }
+    ]
+}
